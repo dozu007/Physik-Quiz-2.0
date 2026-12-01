@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Physik-Quiz</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1c2033;--mu:#6b7189;--ac:#4f46e5;--ok:#16a34a;--okb:#dcfce7;--no:#dc2626;--nob:#fee2e2;--bd:#e3e6f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13151f;--card:#1d2030;--tx:#eceefa;--mu:#9aa0ba;--ac:#818cf8;--ok:#4ade80;--okb:#14351f;--no:#f87171;--nob:#3b1818;--bd:#2c3048}}
+:root[data-theme="dark"]{--bg:#13151f;--card:#1d2030;--tx:#eceefa;--mu:#9aa0ba;--ac:#818cf8;--ok:#4ade80;--okb:#14351f;--no:#f87171;--nob:#3b1818;--bd:#2c3048}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.w{max-width:620px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.3rem;margin:0 0 4px}
+.sub{color:var(--mu);font-size:.9rem;margin-bottom:16px}
+.bar{height:10px;background:var(--bd);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .4s}
+.st{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mu);margin:8px 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.tag{display:inline-block;font-size:.75rem;padding:2px 10px;border-radius:99px;background:var(--bd);color:var(--mu);margin-bottom:10px}
+.tag.re{background:var(--nob);color:var(--no)}
+.q{font-size:1.1rem;font-weight:600;line-height:1.4;margin:0 0 16px}
+.o{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--bg);border:2px solid var(--bd);border-radius:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:.15s}
+.o:hover:not(:disabled){border-color:var(--ac)}
+.o.ok{background:var(--okb);border-color:var(--ok)}
+.o.no{background:var(--nob);border-color:var(--no)}
+.o:disabled{cursor:default}
+.ex{margin-top:6px;padding:12px;border-radius:12px;background:var(--bg);font-size:.92rem;line-height:1.45}
+.b{font:inherit;font-weight:600;border:0;border-radius:12px;background:var(--ac);color:#fff;padding:13px 20px;cursor:pointer;width:100%;margin-top:12px}
+.big{font-size:3rem;text-align:center;margin:6px 0}
+.c{text-align:center}
+.mu{color:var(--mu)}
+</style></head><body><div class="w">
+<h1>⚛️ Physik-Quiz</h1>
+<div class="sub" id="sub"></div>
+<div class="bar"><i id="p"></i></div>
+<div class="st"><span id="s1"></span><span id="s2"></span></div>
+<div class="card" id="c"></div>
+</div>
+<script>
+const T={E:"Einleitung",G:"Größen",V:"Vektoren",M:"Maßeinheiten",P:"Vorsilben",U:"Umwandlung",F:"Messfehler",R:"Rechnen",B:"Bewegung"};
+// Format: Thema|Frage|richtig|falsch|falsch|falsch|Erklärung
+const RAW=`
+E|Was untersucht die Physik?|Vorgänge und Eigenschaften der unbelebten Natur|Nur das Verhalten von Lebewesen|Nur Sprachen und Texte|Nur die Geschichte der Erde|Physik erforscht Naturvorgänge und beschreibt sie meist messbar.
+E|Welche Fächer zählen zu den Naturwissenschaften?|Physik, Chemie, Biologie|Physik, Geschichte, Musik|Chemie, Sport, Kunst|Biologie, Latein, Religion|Naturwissenschaften erforschen die Natur.
+E|Welcher Bereich zählt zu den Hauptzweigen der Physik?|Mechanik|Grammatik|Botanik|Genetik|Hauptzweige: Mechanik, Wärmelehre, Optik, Akustik, Elektrizitätslehre.
+E|Womit beschäftigt sich die Mechanik?|Bewegungen und Kräfte|Licht und Farben|Schall|Elektrische Ladungen|Mechanik: Bewegung und Kräfte.
+E|Womit beschäftigt sich die Optik?|Licht und seine Ausbreitung|Schall|Temperatur|Kräfte|Optik ist die Lehre vom Licht.
+E|Womit beschäftigt sich die Akustik?|Schall|Licht|Wärme|Magnetismus|Akustik ist die Lehre vom Schall.
+E|Womit beschäftigt sich die Wärmelehre?|Temperatur und Wärme|Schall|Lichtbrechung|Bewegungen|Wärmelehre untersucht Temperatur und Wärme.
+E|Womit beschäftigt sich die Elektrizitätslehre?|Ladung, Strom und Spannung|Schall|Wärme|Kräfte und Bewegung|Es geht um elektrische Erscheinungen.
+E|Was ist die Biophysik?|Grenzbereich zwischen Physik und Biologie|Grenzbereich zwischen Physik und Geschichte|Grenzbereich zwischen Chemie und Recht|Ein Hauptzweig der Mechanik|Grenzbereiche verbinden die Physik mit anderen Fächern.
+E|Was untersucht die Astrophysik?|Sterne und Weltall mit physikalischen Methoden|Pflanzen und Tiere|Sprachen|Zellen|Astrophysik ist ein Grenzbereich zur Astronomie.
+E|Wie läuft Forschungsarbeit in der Physik sinnvoll ab?|Beobachten, Vermutung aufstellen, Experiment, Auswerten|Auswerten, dann beobachten, dann vermuten|Nur experimentieren, nie auswerten|Nur eine Vermutung aufstellen|Erst Beobachtung und Hypothese, dann Experiment und Auswertung.
+E|Was ist eine Hypothese?|Eine überprüfbare Vermutung|Ein bewiesenes Gesetz|Ein Messgerät|Ein Messfehler|Experimente prüfen Hypothesen.
+E|Warum wiederholt man Experimente?|Um Zufallsfehler zu verringern und Ergebnisse zu bestätigen|Weil das erste Ergebnis immer falsch ist|Um die Einheit zu ändern|Um Hypothesen zu verstecken|Wiederholung macht Ergebnisse verlässlicher.
+G|Was ist eine physikalische Größe?|Eine messbare Eigenschaft mit Zahlenwert und Einheit|Nur eine Zahl|Nur eine Einheit|Ein Messgerät|Größe = Zahlenwert · Einheit.
+G|Wodurch wird eine skalare Größe vollständig beschrieben?|Betrag (Zahl und Einheit)|Betrag und Richtung|Nur die Richtung|Nur die Einheit|Skalare haben keine Richtung.
+G|Welche Größe ist ein Skalar?|Zeit|Kraft|Verschiebung|Beschleunigung|Zeit hat keine Richtung.
+G|Welche Größe ist KEIN Skalar?|Kraft|Masse|Temperatur|Zeit|Kraft hat Betrag und Richtung.
+G|Welche Größe ist vektoriell?|Verschiebung|Dauer|Dichte|Masse|Die Verschiebung hat eine Richtung.
+G|Ist die Masse ein Skalar oder ein Vektor?|Skalar|Vektor|Beides|Keines von beiden|Masse hat nur einen Betrag.
+G|Wie viel ist 1/2 + 1/4?|3/4|2/6|1/6|1/8|Auf Viertel erweitern: 2/4 + 1/4 = 3/4.
+G|Wie lautet 3/5 als Dezimalzahl?|0,6|0,35|0,53|1,5|3 : 5 = 0,6.
+G|Wie lautet 0,25 als Bruch?|1/4|1/25|2/5|1/2|0,25 = 25/100 = 1/4.
+G|Wie viel ist 10³?|1000|100|30|10 000|10³ = 10 · 10 · 10.
+G|Wie viel ist 10⁻²?|0,01|−100|0,2|0,001|10⁻² = 1/100.
+G|Löse x + 5 = 12.|x = 7|x = 17|x = −7|x = 60|Auf beiden Seiten 5 abziehen.
+G|Löse 3x = 12.|x = 4|x = 36|x = 9|x = 15|Beide Seiten durch 3 teilen.
+G|Forme v = s / t nach s um.|s = v · t|s = v / t|s = t / v|s = v + t|Mit t multiplizieren.
+G|Forme v = s / t nach t um.|t = s / v|t = s · v|t = v / s|t = v − s|Mit t multiplizieren, dann durch v teilen.
+V|Wie zeichnet man einen Vektor?|Als Pfeil|Als Punkt|Als Kreis|Als Wellenlinie|Der Pfeil zeigt Betrag und Richtung.
+V|Wofür steht die Länge des Vektorpfeils?|Für den Betrag (mit Maßstab)|Für die Richtung|Für die Einheit|Für den Messfehler|Die Länge entspricht dem Betrag.
+V|Maßstab: 1 cm entspricht 2 N. Wie lang ist der Pfeil für 10 N?|5 cm|20 cm|2 cm|12 cm|10 N : 2 N/cm = 5 cm.
+V|Maßstab: 1 cm entspricht 5 N. Wie lang ist der Pfeil für 20 N?|4 cm|25 cm|100 cm|0,25 cm|20 : 5 = 4 cm.
+V|Was ist die resultierende Kraft?|Eine Kraft mit derselben Wirkung wie mehrere Kräfte zusammen|Die größte Einzelkraft|Der Mittelwert der Kräfte|Die kleinste Kraft|Sie ersetzt die Einzelkräfte.
+V|Zwei Kräfte (4 N und 6 N) wirken in gleicher Richtung. Resultierende?|10 N|2 N|24 N|5 N|Gleiche Richtung: addieren.
+V|Zwei Kräfte (4 N und 6 N) wirken in entgegengesetzter Richtung. Resultierende?|2 N|10 N|24 N|0 N|Entgegengesetzt: subtrahieren, Richtung der größeren Kraft.
+V|Wann ist die Resultierende zweier Kräfte null?|Bei gleichem Betrag und entgegengesetzter Richtung|Bei gleicher Richtung|Bei senkrechten Kräften|Nie|Die Kräfte heben sich auf.
+V|3 N und 4 N wirken senkrecht aufeinander. Resultierende?|5 N|7 N|1 N|12 N|√(3² + 4²) = 5 N.
+V|5 N und 12 N wirken senkrecht aufeinander. Resultierende?|13 N|17 N|7 N|60 N|√(25 + 144) = 13 N.
+V|5 N und 3 N wirken in entgegengesetzter Richtung. Resultierende?|2 N|8 N|15 N|0 N|5 − 3 = 2 N.
+V|Wie findet man die Resultierende mit dem Parallelogrammsatz?|Als Diagonale des Parallelogramms|Als kürzere Seite|Als Summe der Beträge|Als Mittelwert|Diagonale vom gemeinsamen Angriffspunkt.
+V|Wofür verwendet man die Polygonregel?|Zum Addieren mehrerer Vektoren durch Aneinanderreihen|Zum Berechnen von Messfehlern|Zum Umrechnen von Einheiten|Zum Runden|Spitze an Anfang; Resultierende vom ersten Anfang zur letzten Spitze.
+V|Wie subtrahiert man grafisch F₂ von F₁?|F₁ + (−F₂): F₂ umkehren und addieren|Beide Pfeile halbieren|Pfeile übereinanderlegen|Nur die Beträge subtrahieren|Subtraktion = Addition des Gegenvektors.
+V|Was ist der Vektor −F?|Gleicher Betrag, entgegengesetzte Richtung|Gleiche Richtung, kleinerer Betrag|Der Nullvektor|Doppelter Betrag|−F kehrt die Richtung um.
+V|Was bedeutet die Zerlegung einer Kraft?|Ersatz durch zwei Komponenten mit gleicher Gesamtwirkung|Halbieren der Kraft|Die Kraft wird null|Die Kraft verliert ihre Richtung|Die Komponenten ergeben zusammen wieder die Kraft.
+V|Was passiert beim Parallelverschieben eines Vektorpfeils?|Er bleibt derselbe Vektor, solange Betrag und Richtung gleich bleiben|Sein Betrag wird größer|Seine Richtung ändert sich|Seine Einheit ändert sich|Nur Betrag und Richtung zählen.
+V|Wie groß ist die Resultierende zweier nicht paralleler Kräfte im Vergleich zur Summe ihrer Beträge?|Kleiner|Größer|Gleich groß|Doppelt so groß|Nur bei gleicher Richtung entspricht sie der Summe.
+V|Drei Kräfte stehen im Gleichgewicht. Wie groß ist ihre Resultierende?|0 N|Gleich der größten Kraft|Gleich der Summe der Beträge|Unendlich|Gleichgewicht heißt: Resultierende null.
+V|7 N nach rechts, 2 N und 3 N nach links. Resultierende?|2 N nach rechts|2 N nach links|12 N nach rechts|5 N nach links|7 − (2 + 3) = 2 N nach rechts.
+V|Wann sind zwei Vektoren gleich?|Bei gleichem Betrag und gleicher Richtung|Nur bei gleichem Betrag|Nur bei gleicher Richtung|Nur bei gleichem Anfangspunkt|Der Anfangspunkt ist egal.
+V|Wo liegt der Anfang des Kraftpfeils?|Im Angriffspunkt der Kraft|An der Pfeilspitze|Beim Maßstab|Beliebig|Der Pfeil beginnt im Angriffspunkt.
+M|Was bedeutet Messen?|Eine Größe mit einer Einheit vergleichen|Nur Zahlen zählen|Schätzen|Runden|Der Messwert sagt, wie oft die Einheit enthalten ist.
+M|Wofür steht SI?|Internationales Einheitensystem|Standard-Information|Spezielle Intensität|Skalare Information|SI = Système International d’Unités.
+M|Wie viele Basisgrößen hat das SI?|7|5|9|12|Länge, Masse, Zeit, Stromstärke, Temperatur, Stoffmenge, Lichtstärke.
+M|Was ist die SI-Basiseinheit der Länge?|Meter (m)|Kilometer (km)|Zentimeter (cm)|Fuß (ft)|Meter, Kurzzeichen m.
+M|Was ist die SI-Basiseinheit der Masse?|Kilogramm (kg)|Gramm (g)|Tonne (t)|Newton (N)|Kilogramm, Kurzzeichen kg.
+M|Was ist die SI-Basiseinheit der Zeit?|Sekunde (s)|Minute (min)|Stunde (h)|Hertz (Hz)|Sekunde, Kurzzeichen s.
+M|Welche Basiseinheit gehört zur Stromstärke?|Ampere (A)|Volt (V)|Watt (W)|Ohm (Ω)|Ampere, Kurzzeichen A.
+M|Welche Größe hat die Basiseinheit Kelvin (K)?|Temperatur|Wärme|Energie|Druck|Kelvin ist die Einheit der Temperatur.
+M|Welche Größe hat die Basiseinheit Mol (mol)?|Stoffmenge|Masse|Dichte|Volumen|Mol misst die Stoffmenge.
+M|Welche Basiseinheit gehört zur Lichtstärke?|Candela (cd)|Watt (W)|Tesla (T)|Ohm (Ω)|Candela, Kurzzeichen cd.
+M|Welches Kurzzeichen hat Kelvin?|K|k|Kv|Ke|Großes K.
+M|Welche dieser Einheiten ist abgeleitet?|Newton (N)|Meter (m)|Sekunde (s)|Kelvin (K)|Newton wird aus Basiseinheiten abgeleitet.
+M|Welche Einheit ist KEINE Basiseinheit?|Watt|Sekunde|Kelvin|Mol|Watt ist abgeleitet.
+M|Wie lautet Newton in Basiseinheiten?|kg · m/s²|kg · m/s|kg/(m · s²)|kg · m²/s|F = m · a.
+M|Welche Einheit hat die Fläche im SI?|m²|m³|m|cm|Länge mal Länge.
+M|Welche Einheit hat die Beschleunigung?|m/s²|m/s|m²/s|N|a = Δv / Δt.
+M|Welche Einheit hat die Energie?|Joule (J)|Watt (W)|Newton (N)|Pascal (Pa)|Joule, Kurzzeichen J.
+M|Welche Einheit hat der Druck?|Pascal (Pa)|Joule (J)|Watt (W)|Newton (N)|Pascal = N/m².
+M|Welche Schreibweise ist korrekt?|12 kg|12 Kg|12 kg.|12 kgr|Zahl, Leerzeichen, Kurzzeichen ohne Punkt.
+P|Welchen Faktor bedeutet giga (G)?|10⁹|10⁶|10³|10¹²|Giga = 10⁹.
+P|Welchen Faktor bedeutet nano (n)?|10⁻⁹|10⁻⁶|10⁻³|10⁻¹²|Nano = 10⁻⁹.
+P|Welches Kurzzeichen hat mikro?|µ|m|n|M|Mikro = µ = 10⁻⁶.
+P|Welchen Faktor bedeutet milli (m)?|10⁻³|10⁻⁶|10³|10⁻²|Milli = Tausendstel.
+P|Welchen Faktor bedeutet kilo (k)?|10³|10²|10⁶|10⁻³|Kilo = Tausend.
+P|Welchen Faktor bedeutet mega (M)?|10⁶|10³|10⁹|10⁻⁶|Mega = Million.
+P|Welche Vorsilbe steht für 10⁻³?|milli (m)|mikro (µ)|nano (n)|kilo (k)|Milli = 10⁻³.
+P|Welche Vorsilbe steht für 10⁶?|mega (M)|giga (G)|kilo (k)|mikro (µ)|Mega = 10⁶.
+P|Welches Kurzzeichen hat giga?|G|g|M|Gi|Großes G.
+P|Welches Kurzzeichen hat mega?|M|m|Me|µ|Großes M; kleines m wäre milli.
+P|Welche Reihenfolge ist aufsteigend?|nano, mikro, milli, kilo, mega, giga|mikro, nano, milli, mega, kilo, giga|milli, mikro, nano, kilo, giga, mega|giga, mega, kilo, milli, mikro, nano|Von 10⁻⁹ bis 10⁹.
+P|Welche Rolle haben dezimale Vorsilben?|Sie kürzen sehr große oder kleine Werte ab|Sie ändern die Einheit|Sie geben die Richtung an|Sie zeigen den Messfehler|Sie stehen als Faktor vor der Einheit.
+P|Darf man zwei Vorsilben kombinieren?|Nein, nur eine Vorsilbe vor der Einheit|Ja, beliebig viele|Nur bei Meter|Nur bei Sekunde|Man wählt eine passende Vorsilbe.
+U|Wie viele Meter sind 2,5 km?|2500 m|250 m|25 000 m|25 m|1 km = 1000 m.
+U|Wie viele Sekunden sind 3 Stunden?|10 800 s|180 s|3600 s|1800 s|3 · 3600 s.
+U|Wie viele m/s sind 72 km/h?|20 m/s|259,2 m/s|7,2 m/s|72 m/s|Durch 3,6 teilen.
+U|Wie viele Meter sind 5 cm?|0,05 m|0,5 m|5 m|50 m|1 cm = 0,01 m.
+U|Wie viele Zentimeter sind 1,2 m?|120 cm|12 cm|1200 cm|0,12 cm|1 m = 100 cm.
+U|Wie viele Millimeter sind 0,75 m?|750 mm|75 mm|7,5 mm|7500 mm|1 m = 1000 mm.
+U|Wie viele Kilogramm sind 450 g?|0,45 kg|4,5 kg|45 kg|0,045 kg|1 kg = 1000 g.
+U|Wie viele Kilogramm sind 2 t?|2000 kg|200 kg|20 kg|20 000 kg|1 t = 1000 kg.
+U|Wie viele Stunden sind 90 min?|1,5 h|0,9 h|9 h|1,9 h|90 : 60 = 1,5.
+U|Wie viele m/s sind 36 km/h?|10 m/s|129,6 m/s|3,6 m/s|36 m/s|36 : 3,6 = 10.
+U|Wie viele km/h sind 15 m/s?|54 km/h|4,2 km/h|15 km/h|90 km/h|15 · 3,6 = 54.
+U|Wie viele Liter sind 250 ml?|0,25 l|2,5 l|25 l|0,025 l|1 l = 1000 ml.
+U|Wie viele Sekunden sind 1 h 30 min?|5400 s|3630 s|90 s|1800 s|90 min · 60 s.
+U|Wie viele cm² sind 2 m²?|20 000 cm²|200 cm²|2000 cm²|200 000 cm²|1 m² = 10 000 cm².
+U|Wie viele Meter sind 4 µm?|4 · 10⁻⁶ m|4 · 10⁻³ m|4 · 10⁻⁹ m|4 · 10⁶ m|Mikro = 10⁻⁶.
+F|Welche Ursachen können Messfehler haben?|Messgerät, Messverfahren, Beobachter, Umgebung|Nur das Messgerät|Nur die Einheit|Nur der Zufall|Messfehler haben viele mögliche Ursachen.
+F|Wie teilt man Messfehler nach der Ursache ein?|Grobe, systematische und zufällige Fehler|Absolute und relative Fehler|Große und kleine Fehler|Gute und schlechte Fehler|Einteilung nach Verursacher.
+F|Wie teilt man Messfehler nach der Darstellung ein?|Absolute und relative Fehler|Grobe und feine Fehler|Systematische und zufällige Fehler|Positive und negative Fehler|Einteilung nach Darstellung.
+F|Was ist ein grober Fehler?|Ein vermeidbarer Fehler, z. B. falsches Ablesen|Eine kleine Streuung|Ein Gerätefehler|Eine 2/3-Abweichung|Er lässt sich durch Sorgfalt vermeiden.
+F|Was kennzeichnet einen zufälligen Messfehler?|Die Werte streuen unregelmäßig um den wahren Wert|Alle Werte weichen gleich in dieselbe Richtung ab|Er entsteht nur durch ein falsch justiertes Gerät|Er lässt sich exakt berechnen und beseitigen|Zufällige Fehler streuen.
+F|Welche Ursache hat ein zufälliger Fehler?|Unkontrollierbare, unregelmäßige Einflüsse|Ein falsch justiertes Gerät|Ein falsches Verfahren|Ein Rechenfehler|Z. B. eine schwankende Reaktionszeit.
+F|Was ist ein Beispiel für einen zufälligen Fehler?|Schwankende Reaktionszeit beim Stoppen|Ein zu kurzes Lineal|Ein falscher Nullpunkt|Eine falsche Formel|Die Reaktionszeit ist jedes Mal anders.
+F|Wie lässt sich der zufällige Fehler verkleinern?|Oft messen und den Mittelwert bilden|Nur einmal sehr genau messen|Das Ergebnis runden|Das Gerät tauschen|Der Mittelwert vieler Messungen ist verlässlicher.
+F|Was besagt die 2/3-Regel?|Etwa zwei Drittel der Messwerte liegen im Intervall um den Mittelwert|Zwei Drittel der Messungen sind fehlerhaft|Man streicht zwei Drittel der Werte|Der Fehler beträgt zwei Drittel des Messwerts|Intervall: Mittelwert ± absoluter Fehler.
+F|Was kennzeichnet einen systematischen Messfehler?|Alle Werte weichen in dieselbe Richtung ab|Die Werte streuen unregelmäßig|Er verschwindet beim Mitteln|Er tritt nur einmal auf|Die Werte sind gleichmäßig verschoben.
+F|Was verursacht systematische Fehler?|Messgerät oder Messverfahren|Zufällige Störungen|Wechselnde Reaktionszeit|Das Mitteln|Z. B. ein falscher Nullpunkt.
+F|Wie entdeckt man einen systematischen Fehler?|Messung mit anderem Gerät oder Verfahren vergleichen|Dieselbe Messung öfter wiederholen|Das Ergebnis runden|Den Mittelwert bilden|Wiederholen mit demselben Gerät deckt ihn nicht auf.
+F|Wie minimiert man systematische Fehler?|Gerät kalibrieren bzw. Verfahren verbessern|Öfter messen|Werte runden|Das Ergebnis halbieren|Die Fehlerquelle muss beseitigt werden.
+F|Beseitigt häufiges Wiederholen mit demselben Gerät einen systematischen Fehler?|Nein|Ja, immer|Ja, ab 10 Messungen|Nur bei Zeitmessung|Er ist in jeder Messung gleich.
+F|Wie groß ist der Mittelwert von 4,0; 4,2; 3,8; 4,0?|4,0|4,2|3,9|16,0|Summe 16,0 : 4 = 4,0.
+F|Wie groß ist der Mittelwert von 12, 14 und 13?|13|39|12,5|14|39 : 3 = 13.
+F|Messwert 15,2 cm ± 0,2 cm: Welches Intervall?|15,0 cm bis 15,4 cm|15,2 cm bis 15,4 cm|14,2 cm bis 16,2 cm|15,0 cm bis 15,2 cm|Messwert ± absoluter Fehler.
+F|Messwerte 9,8; 10,2; 10,0. Absoluter Fehler (halbe Spannweite)?|0,2|0,4|10|0,1|(10,2 − 9,8) : 2 = 0,2.
+F|In welcher Einheit gibt man den absoluten Fehler an?|In der Einheit der Messgröße|Immer in Prozent|Ohne Einheit|Immer in Sekunden|Z. B. ± 1 cm.
+F|Wie berechnet man den relativen Fehler?|Absoluter Fehler ÷ Messwert|Messwert ÷ absoluter Fehler|Messwert − absoluter Fehler|Absoluter Fehler · Messwert|Δx / x, oft in Prozent.
+F|Länge 20 cm ± 1 cm. Relativer Fehler?|5 %|1 %|20 %|0,5 %|1 : 20 = 0,05.
+F|Messung A: 1 m ± 1 cm, B: 10 cm ± 1 cm. Welche ist relativ genauer?|A|B|Beide gleich|Nicht vergleichbar|A: 1 %, B: 10 %.
+R|Wie viele signifikante Stellen hat 0,0420?|3|2|4|5|Führende Nullen zählen nicht.
+R|Wie viele signifikante Stellen hat 1,50?|3|2|1|4|Die Null am Ende zählt.
+R|Wie viele signifikante Stellen hat 0,007?|1|3|4|0|Nur die 7 zählt.
+R|Wie viele signifikante Stellen hat 12,04?|4|3|2|5|Nullen zwischen Ziffern zählen.
+R|3,456 auf 2 signifikante Stellen gerundet?|3,5|3,4|3,46|3,0|Die dritte Ziffer 5 → aufrunden.
+R|0,04567 auf 3 signifikante Stellen gerundet?|0,0457|0,0456|0,046|0,04|Ziffern 4, 5, 6, dann 7 → aufrunden.
+R|Wie viele Dezimalstellen hat 12,345?|3|5|2|1|Gezählt werden die Ziffern nach dem Komma.
+R|2,5 cm · 3,14159 cm: Wie viele signifikante Stellen sind sinnvoll?|2|6|1|7|Wie beim ungenauesten Faktor.
+R|12,5 m + 3,25 m: Mit wie vielen Dezimalstellen gibt man die Summe an?|1|2|3|0|Wie beim ungenauesten Summanden.
+R|Wie lautet 4,0 · 2,25 sinnvoll gerundet?|9,0|9|9,00|9,000|2 signifikante Stellen.
+R|(10 ± 1) cm + (5 ± 0,5) cm = ?|(15 ± 1,5) cm|(15 ± 0,5) cm|(15 ± 1) cm|(15 ± 0,75) cm|Bei der Summe addiert man die absoluten Fehler.
+R|(10 ± 1) cm − (5 ± 0,5) cm = ?|(5 ± 1,5) cm|(5 ± 0,5) cm|(5 ± 0,75) cm|(5 ± 1) cm|Auch bei der Differenz addiert man die absoluten Fehler.
+R|Länge 2,0 m (±5 %), Breite 3,0 m (±10 %). Relativer Fehler der Fläche?|15 %|50 %|5 %|10 %|Beim Produkt addiert man die relativen Fehler.
+R|Fläche 6,0 m² mit 15 % Fehler: Absoluter Fehler?|0,9 m²|15 m²|0,15 m²|9 m²|15 % von 6,0 = 0,9.
+B|Wie beschreibt man die Lage eines Körpers?|Relativ zu einem Bezugspunkt bzw. Bezugssystem|Nur durch seine Masse|Nur durch seine Farbe|Nur durch die Zeit|Die Lage braucht einen Bezugspunkt.
+B|Was gibt der Ortsvektor an?|Die Lage vom Bezugspunkt zum Körper|Die Masse|Die Geschwindigkeit|Die Beschleunigung|Pfeil vom Ursprung zum Ort.
+B|Was ist der Verschiebungsvektor?|Vektor von der Anfangs- zur Endlage|Die gesamte zurückgelegte Strecke|Die Geschwindigkeit|Die Zeit|Er zeigt vom Start zum Ziel.
+B|Was ist der Unterschied zwischen Weg und Verschiebung?|Weg = zurückgelegte Strecke (Skalar), Verschiebung = Vektor Start → Ziel|Beide sind identisch|Der Weg hat eine Richtung|Die Verschiebung ist immer länger|Der Weg ist skalar, die Verschiebung vektoriell.
+B|Ein Läufer läuft eine 400-m-Runde und kehrt zum Start zurück. Verschiebung?|0 m|400 m|200 m|800 m|Start und Ziel sind gleich.
+B|Was gibt der Geschwindigkeitsvektor an?|Betrag der Geschwindigkeit und Bewegungsrichtung|Nur die Strecke|Nur die Zeit|Nur die Masse|Er zeigt in Bewegungsrichtung.
+B|Jemand läuft 100 m in 12,5 s. Durchschnittsgeschwindigkeit?|8 m/s|1250 m/s|0,125 m/s|87,5 m/s|100 : 12,5 = 8.
+B|Ein Auto fährt 150 km in 2 h. Durchschnittsgeschwindigkeit?|75 km/h|300 km/h|50 km/h|37,5 km/h|150 : 2 = 75.
+B|Ein Körper fährt 5 s lang mit 20 m/s (gleichförmig). Welchen Weg legt er zurück?|100 m|4 m|25 m|15 m|s = v · t = 20 · 5.
+B|Ein Körper legt 300 m mit 15 m/s zurück. Wie lange braucht er?|20 s|4500 s|0,05 s|315 s|t = s / v = 300 : 15.
+B|Was gibt der Beschleunigungsvektor an?|Änderung der Geschwindigkeit pro Zeit|Zurückgelegte Strecke|Masse|Durchschnittsgeschwindigkeit|a = Δv / Δt.
+B|Die Geschwindigkeit steigt in 4 s von 0 auf 20 m/s. Beschleunigung?|5 m/s²|80 m/s²|0,2 m/s²|20 m/s²|20 : 4 = 5.
+B|Was kennzeichnet eine geradlinige gleichförmige Bewegung?|Konstante Geschwindigkeit auf gerader Bahn|Konstante Beschleunigung|Wechselnde Richtung|Zunehmende Geschwindigkeit|Die Geschwindigkeit bleibt gleich.
+B|Wie groß ist die Beschleunigung bei gleichförmiger Bewegung?|Null|Konstant größer als null|Unendlich|Gleich der Geschwindigkeit|Die Geschwindigkeit ändert sich nicht.
+B|Wie sieht das Weg-Zeit-Diagramm einer gleichförmigen Bewegung (Start im Ursprung) aus?|Gerade durch den Ursprung|Waagrechte Gerade|Parabel|Kreis|Die Steigung entspricht der Geschwindigkeit.
+B|Wie sieht das Geschwindigkeit-Zeit-Diagramm einer gleichförmigen Bewegung aus?|Waagrechte Gerade|Ansteigende Gerade|Parabel|Senkrechte Gerade|v bleibt konstant.
+B|Ein Auto fährt mit konstant 50 km/h durch eine Kurve. Gibt es eine Beschleunigung?|Ja, die Richtung des Geschwindigkeitsvektors ändert sich|Nein, der Betrag bleibt gleich|Nur beim Bremsen|Nur beim Gasgeben|Ändert sich der Vektor, gibt es Beschleunigung.
+`;
+const Q=RAW.trim().split("\n").map(l=>{const a=l.split("|");return[a[1],[a[2],a[3],a[4],a[5]],a[6],T[a[0]]]});
+const ROUND=40,NAMES={1:"Sehr gut",2:"Gut",3:"Befriedigend",4:"Genügend",5:"Nicht genügend"};
+const $=id=>document.getElementById(id);
+$("sub").textContent="Pool: "+Q.length+" Fragen – pro Runde "+ROUND+" zufällige. Falsche kommen später nochmal.";
+let queue,total,done,tries,first,wrongSet,cur,retry;
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){queue=shuf(Q.map((_,i)=>i)).slice(0,ROUND);total=queue.length;done=0;tries=0;first=0;wrongSet=new Set();next()}
+function bar(){$("p").style.width=(done/total*100)+"%";$("s1").textContent=done+" von "+total+" gemeistert";$("s2").textContent=queue.length+" offen"}
+function next(){
+ bar();
+ if(!queue.length)return end();
+ cur=queue.shift();const q=Q[cur];retry=wrongSet.has(cur);
+ const opts=shuf(q[1].map((t,i)=>({t,ok:i===0})));
+ const c=$("c");c.innerHTML="";
+ const tag=document.createElement("span");tag.className="tag"+(retry?" re":"");tag.textContent=retry?"↻ Wiederholung · "+q[3]:q[3];c.appendChild(tag);
+ const h=document.createElement("p");h.className="q";h.textContent=q[0];c.appendChild(h);
+ opts.forEach(o=>{const b=document.createElement("button");b.className="o";b.textContent=o.t;b.onclick=()=>answer(o,b,opts,c);o.el=b;c.appendChild(b)});
+}
+function answer(o,b,opts,c){
+ tries++;opts.forEach(x=>x.el.disabled=true);
+ opts.forEach(x=>{if(x.ok)x.el.classList.add("ok")});
+ const ex=document.createElement("div");ex.className="ex";
+ if(o.ok){if(!wrongSet.has(cur))first++;done++;wrongSet.delete(cur);ex.textContent="✅ Richtig! "+Q[cur][2]}
+ else{b.classList.add("no");wrongSet.add(cur);
+  const pos=Math.min(queue.length,3+Math.floor(Math.random()*3));queue.splice(pos,0,cur);
+  ex.textContent="❌ Leider falsch. "+Q[cur][2]+" Die Frage kommt gleich nochmal."}
+ c.appendChild(ex);
+ const n=document.createElement("button");n.className="b";n.textContent=(queue.length?"Weiter →":"Ergebnis ansehen");n.onclick=next;c.appendChild(n);
+ bar();
+}
+function end(){
+ const acc=Math.round(first/total*100);const g=acc>=90?1:acc>=80?2:acc>=65?3:acc>=50?4:5;
+ $("c").innerHTML='<div class="c"><div class="big">🎉</div><h2>Alles gemeistert!</h2><div class="big" style="font-weight:700">Note '+g+'</div><p><b>'+NAMES[g]+'</b></p><p class="mu">'+first+' von '+total+' Fragen gleich beim ersten Versuch richtig = <b>'+acc+' %</b><br>Insgesamt '+tries+' Versuche nötig.</p><p class="mu" style="font-size:.8rem">Notenschlüssel: 1 ab 90 %, 2 ab 80 %, 3 ab 65 %, 4 ab 50 %, darunter 5</p><button class="b" id="r">Neue Runde (40 neue Zufallsfragen)</button></div>';
+ $("r").onclick=start;
+}
+start();
+</script></body></html>
